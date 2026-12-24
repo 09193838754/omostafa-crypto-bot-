@@ -1,32 +1,35 @@
-name: CryptoBot 24/7
+name: CryptoBot scheduled price report
 
 on:
   workflow_dispatch:
-  push:
   schedule:
     - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-crypto-price-report
+  cancel-in-progress: true
 
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 2
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v3
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.12"
 
       - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
 
-      - name: Run bot
+      - name: Send one price report
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          ELBANK_API_KEY: ${{ secrets.ELBANK_API_KEY }}
-          ELBANK_API_SECRET: ${{ secrets.ELBANK_API_SECRET }}
-        run: |
-          python bot.py
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python bot.py

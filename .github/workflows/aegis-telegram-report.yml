@@ -1,0 +1,37 @@
+name: AEGIS Telegram Daily Report
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 8 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aegis-telegram-daily-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install reporter dependency
+        run: python -m pip install --disable-pip-version-check requests
+
+      - name: Send read-only AEGIS report
+        env:
+          AEGIS_REPORT_URL: ${{ secrets.AEGIS_REPORT_URL }}
+          AEGIS_REPORT_TOKEN: ${{ secrets.AEGIS_REPORT_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python aegis_report.py

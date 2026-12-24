@@ -1,54 +1,44 @@
-import time
 import os
 import requests
 
-# ====== Load Secrets ======
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
-ELBANK_API_KEY = os.getenv("ELBANK_API_KEY")
-ELBANK_API_SECRET = os.getenv("ELBANK_API_SECRET")
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+TICKER_URL = "https://api.albank.exchange/v1/market/ticker?symbol=BTCUSDT"
+TIMEOUT = (5, 10)
 
-CHAT_ID = "8506536121"   # چت آیدی تو
 
-# ====== Telegram Function ======
 def send_telegram(message):
-    if not TELEGRAM_TOKEN:
-        print("❌ Telegram token is missing!")
-        return
+    if not TELEGRAM_TOKEN or not CHAT_ID:
+        raise RuntimeError("TELEGRAM_TOKEN or TELEGRAM_CHAT_ID is not configured")
 
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    data = {"chat_id": CHAT_ID, "text": message}
+    response = requests.post(
+        url,
+        json={"chat_id": CHAT_ID, "text": message},
+        timeout=TIMEOUT,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not payload.get("ok"):
+        raise RuntimeError("Telegram rejected the message")
 
-    try:
-        requests.post(url, data=data)
-    except:
-        print("❌ Error sending Telegram message")
 
-# ====== Get Price from ElBank ======
 def get_price():
-    url = "https://api.albank.exchange/v1/market/ticker?symbol=BTCUSDT"
-    try:
-        r = requests.get(url, timeout=10).json()
+    response = requests.get(TICKER_URL, timeout=TIMEOUT)
+    response.raise_for_status()
+    payload = response.json()
 
-        # API مقدار را در داخل result قرار می‌دهد
-        if "result" in r and "price" in r["result"]:
-            return float(r["result"]["price"])
-        elif "price" in r:
-            return float(r["price"])
-        else:
-            raise Exception("Invalid API response")
+    if isinstance(payload.get("result"), dict) and payload["result"].get("price") is not None:
+        return float(payload["result"]["price"])
+    if payload.get("price") is not None:
+        return float(payload["price"])
+    raise RuntimeError("Ticker response did not contain a price")
 
-    except Exception as e:
-        send_telegram(f"❌ API ERROR: {e}")
-        return None
 
-# ====== Start Bot ======
-send_telegram("✅ ربات 24/7 ال بانک روشن شد")
-
-# ====== Main Loop ======
-while True:
+def main():
     price = get_price()
+    send_telegram(f"📊 قیمت BTC/USDT: {price:,.2f}")
 
-    if price is not None:
-        send_telegram(f"📊 قیمت لحظه‌ای BTC : {price}")
 
-    time.sleep(60)
+if __name__ == "__main__":
+    main()
