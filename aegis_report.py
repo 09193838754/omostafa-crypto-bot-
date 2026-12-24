@@ -31,8 +31,8 @@ def rest_url(table):
     return f"{BASE_URL}/rest/v1/{table}"
 
 
-def exact_count(table, filters=None):
-    params = {"select": "id"}
+def exact_count(table, filters=None, select_column="id"):
+    params = {"select": select_column}
     params.update(filters or {})
     headers = dict(HEADERS)
     headers["Range"] = "0-0"
@@ -72,10 +72,10 @@ def build_report():
         **transfer_filter, "dex": "is.null"
     })
 
-    wallet_total = exact_count("aegis_wallet_scores")
-    wallet_with_swaps = exact_count("aegis_wallet_scores", {"total_swaps": "gt.0"})
+    wallet_total = exact_count("aegis_wallet_scores", select_column="chain_key")
+    wallet_with_swaps = exact_count("aegis_wallet_scores", {"total_swaps": "gt.0"}, select_column="chain_key")
     wallet_with_profit_records = exact_count(
-        "aegis_wallet_scores", {"profitable_swaps": "gt.0"}
+        "aegis_wallet_scores", {"profitable_swaps": "gt.0"}, select_column="chain_key"
     )
     hunter_signals = exact_count("aegis_hunter_signals")
 
