@@ -7,19 +7,20 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 ELBANK_API_KEY = os.getenv("ELBANK_API_KEY")
 ELBANK_API_SECRET = os.getenv("ELBANK_API_SECRET")
 
-CHAT_ID = "8506536121"   # چت آیدی تو
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 
 # ====== Telegram Function ======
 def send_telegram(message):
-    if not TELEGRAM_TOKEN:
-        print("❌ Telegram token is missing!")
+    if not TELEGRAM_TOKEN or not CHAT_ID:
+        print("❌ Telegram token or chat ID is missing!")
         return
 
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     data = {"chat_id": CHAT_ID, "text": message}
 
     try:
-        requests.post(url, data=data)
+        response = requests.post(url, data=data, timeout=10)
+        response.raise_for_status()
     except:
         print("❌ Error sending Telegram message")
 
